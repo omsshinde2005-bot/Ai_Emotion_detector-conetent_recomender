@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Recommendation Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="page-shell">
+        <div class="background-glow glow-top"></div>
+        <div class="background-glow glow-bottom"></div>
+
+        <main class="dashboard">
+            <section class="surface sidebar">
+                <div class="intro-block">
+                    <p class="eyebrow">AI Resource Finder</p>
+                    <h1 class="title">Recommendation Assistant</h1>
+                    <p class="subtitle">
+                        Describe how you feel or what you need help with, and the assistant will return one recommendation each for quotes, music, movies, and tips.
+                    </p>
+                </div>
+
+                <form method="POST" class="query-form">
+                    <label for="user_input" class="input-label">What would you like help with?</label>
+                    <textarea
+                        id="user_input"
+                        name="user_input"
+                        rows="5"
+                        placeholder="Example: I feel sad, I am stressed, I want to study better, Motivate me"
+                    >{{ query }}</textarea>
+
+                    <div class="button-row">
+                        <button type="submit" class="primary-button">Get Recommendations</button>
+                        <a href="{{ url_for('home') }}" class="secondary-button">Clear</a>
+                    </div>
+                </form>
+
+                <section class="mini-panel">
+                    <p class="panel-label">Example prompts</p>
+                    <div class="chip-group">
+                        <span class="chip">I feel sad</span>
+                        <span class="chip">I am stressed</span>
+                        <span class="chip">I want to study better</span>
+                        <span class="chip">Motivate me</span>
+                        <span class="chip">Suggest a movie</span>
+                    </div>
+                </section>
+
+                <section class="mini-panel">
+                    <p class="panel-label">Available categories</p>
+                    <div class="chip-group category-filter-group" aria-label="Category filters">
+                        <button type="button" class="chip chip-button chip-active" data-filter="all">Show All</button>
+                        {% for category in categories %}
+                            <button type="button" class="chip chip-button chip-strong" data-filter="{{ category }}">
+                                {{ category|title }}
+                            </button>
+                        {% endfor %}
+                    </div>
+                </section>
+            </section>
+
+            <section class="content-column">
+                <section class="summary-row">
+                    <article class="surface summary-card">
+                        <p class="panel-label">Detected mood</p>
+                        <div class="mood-row">
+                            <span class="mood-badge {% if not mood_label %}is-empty{% endif %}">
+                                {{ mood_label|title if mood_label else "Waiting for input" }}
+                            </span>
+                        </div>
+                    </article>
+                </section>
+
+                {% if error %}
+                    <section class="surface status-banner error-banner">
+                        <h2>Input Needed</h2>
+                        <p>{{ error }}</p>
+                    </section>
+                {% endif %}
+
+                <section class="surface results-panel">
+                    <div class="results-header">
+                        <div>
+                            <p class="panel-label">Results</p>
+                            <h2>Recommended Resources</h2>
+                        </div>
+                    </div>
+
+                    {% if results %}
+                        <div class="results-grid">
+                            {% for result in results %}
+                                <article
+                                    class="result-card"
+                                    data-category="{{ result.category }}"
+                                    data-default-visible="{{ 'true' if result.show_in_default else 'false' }}"
+                                    data-rank="{{ result.rank_in_category }}"
+                                    {% if not result.show_in_default %}style="display: none;"{% endif %}
+                                >
+                                    <p class="result-category">{{ result.category|title }}</p>
+                                    <h3>{{ result.title }}</h3>
+                                    <p class="result-text">{{ result.text }}</p>
+
+                                    {% if result.link %}
+                                        <a
+                                            href="{{ result.link }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="result-link"
+                                        >
+                                            Open Resource
+                                        </a>
+                                    {% endif %}
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <h3>Ready for a search</h3>
+                            <p>Enter a message on the left to generate recommendations for quotes, music, movies, and tips.</p>
+                        </div>
+                    {% endif %}
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const filterButtons = document.querySelectorAll('.chip-button');
+        const resultCards = document.querySelectorAll('.result-card');
+
+        function applyFilter(filterValue) {
+            resultCards.forEach((card) => {
+                const showDefault = card.dataset.defaultVisible === 'true';
+                const showForCategory = card.dataset.category === filterValue;
+                const shouldShow = filterValue === 'all' ? showDefault : showForCategory;
+                card.style.display = shouldShow ? 'flex' : 'none';
+            });
+        }
+
+        filterButtons.forEach((button) => {
+            button.addEventListener('click', () => {
+                filterButtons.forEach((item) => item.classList.remove('chip-active'));
+                button.classList.add('chip-active');
+                applyFilter(button.dataset.filter);
+            });
+        });
+    </script>
+</body>
+</html>
